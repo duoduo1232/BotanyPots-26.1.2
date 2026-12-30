@@ -15,16 +15,17 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Renders a display in a botany pot (updated for MC 26.1.2 SubmitNodeCollector pipeline).
+ * Renders a display in a botany pot using the MC 26.1.2 two-phase extract/submit pipeline.
  *
  * @param <T> The type of display rendered.
+ * @param <S> The immutable render state extracted for submission.
  */
-public abstract class DisplayRenderer<T extends Display> {
+public abstract class DisplayRenderer<T extends Display, S extends DisplayRenderState> {
 
-    private static final Map<DisplayType<?>, DisplayRenderer<?>> RENDERERS = new HashMap<>();
+    private static final Map<DisplayType<?>, DisplayRenderer<?, ?>> RENDERERS = new HashMap<>();
 
-    public static DisplayRenderer<?> getRenderer(Display state) {
-        final DisplayRenderer<?> renderer = RENDERERS.get(state.getType());
+    public static DisplayRenderer<?, ?> getRenderer(Display state) {
+        final DisplayRenderer<?, ?> renderer = RENDERERS.get(state.getType());
         if (renderer == null) {
             throw new IllegalStateException("Display state " + state.getType().typeId() + " is not bound to a renderer.");
         }
@@ -32,13 +33,21 @@ public abstract class DisplayRenderer<T extends Display> {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public static float renderState(BlockEntityRendererProvider.Context context, Display displayState, PoseStack stack, Level level, BlockPos pos, float tickDelta, SubmitNodeCollector collector, CameraRenderState camera, int light, int overlay, BotanyPotBlockEntity pot, float progress, float growthScale, float heightOffset) {
-        return ((DisplayRenderer) getRenderer(displayState)).render(context, displayState, stack, level, pos, tickDelta, collector, camera, light, overlay, pot, progress, growthScale, heightOffset);
+    public static ExtractedDisplay<?> extractState(BlockEntityRendererProvider.Context context, Display displayState, Level level, BlockPos pos, float tickDelta, int light, int overlay, BotanyPotBlockEntity pot, float progress, float growthScale, float heightOffset) {
+        final DisplayRenderer renderer = getRenderer(displayState);
+        final DisplayRenderState extracted = renderer.extract(context, displayState, level, pos, tickDelta, light, overlay, pot, progress, growthScale, heightOffset);
+        return new ExtractedDisplay<>(renderer, extracted);
     }
 
-    public abstract float render(BlockEntityRendererProvider.Context context, T displayState, PoseStack stack, Level level, BlockPos pos, float tickDelta, SubmitNodeCollector collector, CameraRenderState camera, int light, int overlay, BotanyPotBlockEntity pot, float progress, float growthScale, float heightOffset);
+    public static void submitState(BlockEntityRendererProvider.Context context, ExtractedDisplay<?> extracted, PoseStack stack, SubmitNodeCollector collector, CameraRenderState camera, int light, int overlay) {
+        extracted.submit(context, stack, collector, camera, light, overlay);
+    }
 
-    public static <T extends Display> void bind(DisplayType<T> type, DisplayRenderer<T> renderer) {
+    public abstract S extract(BlockEntityRendererProvider.Context context, T displayState, Level level, BlockPos pos, float tickDelta, int light, int overlay, BotanyPotBlockEntity pot, float progress, float growthScale, float heightOffset);
+
+    public abstract void submit(BlockEntityRendererProvider.Context context, S renderState, PoseStack stack, SubmitNodeCollector collector, CameraRenderState camera, int light, int overlay);
+
+    public static <T extends Display, S extends DisplayRenderState> void bind(DisplayType<T> type, DisplayRenderer<T, S> renderer) {
         if (RENDERERS.containsKey(type)) {
             BotanyPotsMod.LOG.warn("Renderer already bound for type " + type.typeId() + ". Replacing " + RENDERERS.get(type).toString() + " with " + renderer.toString());
         }
