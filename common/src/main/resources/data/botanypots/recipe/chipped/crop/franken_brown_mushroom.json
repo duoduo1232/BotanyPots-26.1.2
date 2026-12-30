@@ -9,17 +9,6 @@
   ],
   "type": "botanypots:block_derived_crop",
   "block": "chipped:franken_brown_mushroom",
-  "soil": {
-    "type": "bookshelf:either",
-    "fabric:type": "bookshelf:either",
-    "ingredients": [
-      {
-        "type": "bookshelf:block_tag",
-        "fabric:type": "bookshelf:block_tag",
-        "tag": "minecraft:mushroom_grow_block"
-      },
-      "#botanypots:soil/mushroom"
-    ]
-  },
+  "soil": "#botanypots:soil/mushroom",
   "input": "chipped:franken_brown_mushroom"
 }

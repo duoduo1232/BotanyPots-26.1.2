@@ -9,18 +9,7 @@
   ],
   "type": "botanypots:block_derived_crop",
   "block": "biomeswevegone:shelf_fungi",
-  "soil": {
-    "type": "bookshelf:either",
-    "fabric:type": "bookshelf:either",
-    "ingredients": [
-      {
-        "type": "bookshelf:block_tag",
-        "fabric:type": "bookshelf:block_tag",
-        "tag": "minecraft:mushroom_grow_block"
-      },
-      "#botanypots:soil/mushroom"
-    ]
-  },
+  "soil": "#botanypots:soil/mushroom",
   "input": "biomeswevegone:shelf_fungi",
   "render_options": {
     "rotation": "X_90"
