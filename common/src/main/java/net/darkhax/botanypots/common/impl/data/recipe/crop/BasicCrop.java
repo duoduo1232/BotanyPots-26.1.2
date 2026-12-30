@@ -30,7 +30,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.StringUtil;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
@@ -43,10 +45,17 @@ import java.util.function.Consumer;
 
 public class BasicCrop extends Crop implements CacheableRecipe {
 
-    public static final Ingredient DIRT = Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(TagKey.create(Registries.ITEM, BotanyPotsMod.id("soil/dirt"))));
+    public static final TagKey<Item> DIRT_SOIL_TAG = TagKey.create(Registries.ITEM, BotanyPotsMod.id("soil/dirt"));
     public static final MapCodec<BasicCrop> CODEC = Properties.CODEC.xmap(BasicCrop::new, BasicCrop::getBasicProperties);
     public static final StreamCodec<RegistryFriendlyByteBuf, BasicCrop> STREAM = Properties.STREAM.map(BasicCrop::new, BasicCrop::getBasicProperties);
     public static final RecipeSerializer<BasicCrop> SERIALIZER = DataHelper.recipeSerializer(CODEC, STREAM);
+
+    public static Ingredient defaultSoil() {
+        return BuiltInRegistries.ITEM.get(DIRT_SOIL_TAG)
+                .filter(holders -> holders.isBound() && holders.size() > 0)
+                .map(Ingredient::of)
+                .orElseGet(() -> Ingredient.of(Items.DIRT));
+    }
 
     private final Properties properties;
 
@@ -178,7 +187,7 @@ public class BasicCrop extends Crop implements CacheableRecipe {
     public record Properties(Ingredient input, Ingredient soil, int growTime, List<Display> display, int lightLevel, List<ItemDropProvider> drops, Optional<Identifier> functionId, Optional<BlockPredicate> potPredicate, float baseYield, float yieldScale) {
         public static final MapCodec<Properties> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Ingredient.CODEC.fieldOf("input").forGetter(Properties::input),
-                Ingredient.CODEC.optionalFieldOf("soil", DIRT).forGetter(Properties::soil),
+                Ingredient.CODEC.optionalFieldOf("soil").forGetter(properties -> Optional.of(properties.soil())),
                 Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("grow_time", 1200).forGetter(Properties::growTime),
                 DisplayType.LIST_CODEC.fieldOf("display").forGetter(Properties::display),
                 Codec.intRange(0, 15).optionalFieldOf("light_level", 0).forGetter(Properties::lightLevel),
@@ -187,7 +196,8 @@ public class BasicCrop extends Crop implements CacheableRecipe {
                 BlockPredicate.CODEC.optionalFieldOf("pot_predicate").forGetter(Properties::potPredicate),
                 Codec.floatRange(0f, Float.MAX_VALUE).optionalFieldOf("yield", 1f).forGetter(Properties::baseYield),
                 Codec.floatRange(0f, Float.MAX_VALUE).optionalFieldOf("yield_scale", 1f).forGetter(Properties::yieldScale)
-        ).apply(instance, Properties::new));
+        ).apply(instance, (input, soil, growTime, display, lightLevel, drops, functionId, potPredicate, baseYield, yieldScale) ->
+                new Properties(input, soil.orElseGet(BasicCrop::defaultSoil), growTime, display, lightLevel, drops, functionId, potPredicate, baseYield, yieldScale)));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Properties> STREAM = new StreamCodec<>() {
             @NotNull

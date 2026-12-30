@@ -65,7 +65,7 @@ public class BlockDerivedCrop extends BasicCrop {
         public static final MapCodec<Properties> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 BuiltInRegistries.BLOCK.byNameCodec().fieldOf("block").forGetter(Properties::block),
                 Ingredient.CODEC.optionalFieldOf("input").forGetter(Properties::seed),
-                Ingredient.CODEC.optionalFieldOf("soil", BasicCrop.DIRT).forGetter(Properties::soil),
+                Ingredient.CODEC.optionalFieldOf("soil").forGetter(properties -> Optional.of(properties.soil())),
                 Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("grow_time", 1200).forGetter(Properties::growTime),
                 DisplayType.LIST_CODEC.optionalFieldOf("display").forGetter(Properties::display),
                 Codec.intRange(0, 15).optionalFieldOf("light_level", 0).forGetter(Properties::lightLevel),
@@ -75,7 +75,8 @@ public class BlockDerivedCrop extends BasicCrop {
                 BlockPredicate.CODEC.optionalFieldOf("pot_predicate").forGetter(Properties::potPredicate),
                 Codec.floatRange(0f, Float.MAX_VALUE).optionalFieldOf("yield", 1f).forGetter(Properties::baseYield),
                 Codec.floatRange(0f, Float.MAX_VALUE).optionalFieldOf("yield_scale", 1f).forGetter(Properties::yieldScale)
-        ).apply(instance, Properties::new));
+        ).apply(instance, (block, seed, soil, growTime, display, lightLevel, drops, renderOptions, functionId, potPredicate, baseYield, yieldScale) ->
+                new Properties(block, seed, soil.orElseGet(BasicCrop::defaultSoil), growTime, display, lightLevel, drops, renderOptions, functionId, potPredicate, baseYield, yieldScale)));
 
         public static final StreamCodec<RegistryFriendlyByteBuf, Properties> STREAM = new StreamCodec<>() {
             @NotNull
