@@ -18,7 +18,7 @@ import net.darkhax.botanypots.common.api.data.recipes.soil.Soil;
 import net.darkhax.botanypots.common.impl.BotanyPotsContent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -53,10 +53,14 @@ public class CropCategory implements IRecipeCategory<CropInfo> {
         return this.title;
     }
 
-    @NotNull
     @Override
-    public IDrawable getBackground() {
-        return this.background;
+    public int getWidth() {
+        return this.background.getWidth();
+    }
+
+    @Override
+    public int getHeight() {
+        return this.background.getHeight();
     }
 
     @Nullable
@@ -127,7 +131,7 @@ public class CropCategory implements IRecipeCategory<CropInfo> {
     }
 
     @Override
-    public void draw(@NotNull CropInfo recipe, @NotNull IRecipeSlotsView recipeSlotsView, @NotNull GuiGraphics graphics, double mouseX, double mouseY) {
+    public void draw(@NotNull CropInfo recipe, @NotNull IRecipeSlotsView recipeSlotsView, @NotNull GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
         this.blankSlot.draw(graphics, 30, 10); // Seed
         this.blankSlot.draw(graphics, 30, 28); // Soil
         // Drops

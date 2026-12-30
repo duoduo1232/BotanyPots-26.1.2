@@ -1,6 +1,5 @@
 package net.darkhax.botanypots.common.impl.block.menu;
 
-import net.darkhax.bookshelf.common.api.function.SidedReloadableCache;
 import net.darkhax.botanypots.common.api.context.BlockEntityContext;
 import net.darkhax.botanypots.common.api.data.components.CropOverride;
 import net.darkhax.botanypots.common.api.data.components.SoilOverride;
@@ -13,11 +12,13 @@ import net.darkhax.botanypots.common.api.data.recipes.soil.Soil;
 import net.darkhax.botanypots.common.impl.BotanyPotsMod;
 import net.darkhax.botanypots.common.impl.Helpers;
 import net.darkhax.botanypots.common.impl.block.entity.BotanyPotBlockEntity;
-import net.minecraft.client.gui.GuiGraphics;
+import net.darkhax.botanypots.common.impl.compat.SidedReloadableCache;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -25,13 +26,12 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Function;
 
 public class BotanyPotScreen extends AbstractContainerScreen<BotanyPotMenu> {
 
-    private static final ResourceLocation RECIPE_BUTTON_LOCATION = BotanyPotsMod.id("textures/gui/recipe_button.png");
-    private final ResourceLocation backgroundTexture;
+    private static final Identifier RECIPE_BUTTON_LOCATION = BotanyPotsMod.id("textures/gui/recipe_button.png");
+    private final Identifier backgroundTexture;
 
     public BotanyPotScreen(BotanyPotMenu menu, Inventory playerInv, Component name) {
         super(menu, playerInv, name);
@@ -41,18 +41,12 @@ public class BotanyPotScreen extends AbstractContainerScreen<BotanyPotMenu> {
     @Override
     public void init() {
         super.init();
-        int recipeOffset = this.leftPos + (this.menu.isHopper ? 13 : 33);
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float delta, int mouseX, int mouseY) {
-        graphics.blit(this.backgroundTexture, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight);
-    }
-
-    @Override
-    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float tickDelta) {
-        super.render(graphics, mouseX, mouseY, tickDelta);
-        this.renderTooltip(graphics, mouseX, mouseY);
+    public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        super.extractBackground(graphics, mouseX, mouseY, a);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, this.backgroundTexture, this.leftPos, this.topPos, 0f, 0f, this.imageWidth, this.imageHeight, 256, 256);
     }
 
     @NotNull
@@ -95,7 +89,11 @@ public class BotanyPotScreen extends AbstractContainerScreen<BotanyPotMenu> {
     }
 
     private static <T extends BotanyPotRecipe> void addRecipeTooltips(SidedReloadableCache<RecipeCache<T>> cache, ItemStack stack, BlockEntityContext context, Level level, List<Component> tooltips) {
-        final RecipeHolder<T> recipe = Objects.requireNonNull(cache.apply(level)).lookup(stack, context, level);
+        final RecipeCache<T> resolved = cache.apply(level);
+        if (resolved == null) {
+            return;
+        }
+        final RecipeHolder<T> recipe = resolved.lookup(stack, context, level);
         if (recipe != null) {
             recipe.value().hoverTooltip(stack, context, level, tooltips::add);
         }

@@ -12,7 +12,7 @@ import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.darkhax.botanypots.common.addons.jei.BotanyPotsJEIPlugin;
 import net.darkhax.botanypots.common.impl.BotanyPotsContent;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -47,10 +47,14 @@ public class InteractionCategory implements IRecipeCategory<InteractionInfo> {
         return this.title;
     }
 
-    @NotNull
     @Override
-    public IDrawable getBackground() {
-        return this.background;
+    public int getWidth() {
+        return this.background.getWidth();
+    }
+
+    @Override
+    public int getHeight() {
+        return this.background.getHeight();
     }
 
     @Nullable
@@ -78,7 +82,7 @@ public class InteractionCategory implements IRecipeCategory<InteractionInfo> {
     }
 
     @Override
-    public void draw(@NotNull InteractionInfo recipe, @NotNull IRecipeSlotsView recipeSlotsView, @NotNull GuiGraphics graphics, double mouseX, double mouseY) {
+    public void draw(@NotNull InteractionInfo recipe, @NotNull IRecipeSlotsView recipeSlotsView, @NotNull GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
         this.blankSlot.draw(graphics, 12, 24); // hand input
         this.plusIcon.draw(graphics, 34, 26); // Plus Sign
         this.blankSlot.draw(graphics, 51, 36); // soil input

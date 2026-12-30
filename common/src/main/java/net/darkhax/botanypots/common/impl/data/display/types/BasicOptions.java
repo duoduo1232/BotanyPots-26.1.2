@@ -42,9 +42,9 @@ public class BasicOptions implements RenderOptions {
     public static Vector3f DEFAULT_OFFSET = new Vector3f(0f, 0f, 0f);
 
     public static final Codec<BasicOptions> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ExtraCodecs.VECTOR3F.optionalFieldOf("scale", DEFAULT_SCALE).forGetter(BasicOptions::getScale),
-            ExtraCodecs.VECTOR3F.optionalFieldOf("offset", DEFAULT_OFFSET).forGetter(BasicOptions::getOffset),
-            AxisAlignedRotation.CODEC_HELPER.getList("rotation", BasicOptions::getRotations, new ArrayList<>()),
+            ExtraCodecs.VECTOR3F.xmap(Vector3f::new, v -> v).optionalFieldOf("scale", DEFAULT_SCALE).forGetter(BasicOptions::getScale),
+            ExtraCodecs.VECTOR3F.xmap(Vector3f::new, v -> v).optionalFieldOf("offset", DEFAULT_OFFSET).forGetter(BasicOptions::getOffset),
+            MapCodecs.flexibleList(AxisAlignedRotation.CODEC).optionalFieldOf("rotation", new ArrayList<>()).forGetter(BasicOptions::getRotations),
             MapCodecs.BOOLEAN.get("render_fluid", BasicOptions::shouldRenderFluid, false),
             TintColor.CODEC.optionalFieldOf("color").forGetter(BasicOptions::getColor),
             MapCodecs.flexibleSet(Direction.CODEC).optionalFieldOf("faces", DEFAULT_FACES).forGetter(BasicOptions::getFaces)
@@ -67,8 +67,8 @@ public class BasicOptions implements RenderOptions {
         @NotNull
         @Override
         public BasicOptions decode(@NotNull FriendlyByteBuf buf) {
-            final Vector3f scale = ByteBufCodecs.VECTOR3F.decode(buf);
-            final Vector3f offset = ByteBufCodecs.VECTOR3F.decode(buf);
+            final Vector3f scale = new Vector3f(ByteBufCodecs.VECTOR3F.decode(buf));
+            final Vector3f offset = new Vector3f(ByteBufCodecs.VECTOR3F.decode(buf));
             final List<AxisAlignedRotation> rotations = buf.readList(AxisAlignedRotation.STREAM);
             final boolean renderFluid = buf.readBoolean();
             final Optional<TintColor> tintColor = buf.readOptional(TintColor.STREAM);

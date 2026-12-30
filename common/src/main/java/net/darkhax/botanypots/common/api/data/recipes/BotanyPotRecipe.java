@@ -7,7 +7,10 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeBookCategories;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
@@ -33,19 +36,8 @@ public abstract class BotanyPotRecipe implements Recipe<BotanyPotContext> {
 
     @NotNull
     @Override
-    public ItemStack assemble(@NotNull BotanyPotContext input, @NotNull HolderLookup.Provider provider) {
+    public ItemStack assemble(@NotNull BotanyPotContext input) {
         return ItemStack.EMPTY;
-    }
-
-    @NotNull
-    @Override
-    public ItemStack getResultItem(HolderLookup.@NotNull Provider provider) {
-        return ItemStack.EMPTY;
-    }
-
-    @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return true;
     }
 
     @Override
@@ -56,6 +48,21 @@ public abstract class BotanyPotRecipe implements Recipe<BotanyPotContext> {
     @Override
     public boolean showNotification() {
         return false;
+    }
+
+    @Override
+    public String group() {
+        return "";
+    }
+
+    @Override
+    public PlacementInfo placementInfo() {
+        return PlacementInfo.NOT_PLACEABLE;
+    }
+
+    @Override
+    public RecipeBookCategory recipeBookCategory() {
+        return RecipeBookCategories.CRAFTING_MISC;
     }
 
     /**

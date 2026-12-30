@@ -71,7 +71,7 @@ public class BasicSoil extends Soil implements CacheableRecipe {
 
     @NotNull
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<? extends net.minecraft.world.item.crafting.Recipe<BotanyPotContext>> getSerializer() {
         return SERIALIZER;
     }
 

@@ -17,7 +17,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -90,7 +90,7 @@ public class BasicPotInteraction extends PotInteraction implements CacheableReci
 
     @NotNull
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<? extends net.minecraft.world.item.crafting.Recipe<BotanyPotContext>> getSerializer() {
         return SERIALIZER;
     }
 
@@ -118,7 +118,7 @@ public class BasicPotInteraction extends PotInteraction implements CacheableReci
                 Ingredient.CODEC.optionalFieldOf("seed_item").forGetter(Properties::seedTest),
                 ItemStack.CODEC.optionalFieldOf("new_soil").forGetter(Properties::newSoil),
                 ItemStack.CODEC.optionalFieldOf("new_seed").forGetter(Properties::newSeed),
-                ResourceLocation.CODEC.optionalFieldOf("extra_drops").xmap(rl -> rl.map(arl -> ResourceKey.create(Registries.LOOT_TABLE, arl)), arl -> arl.map(ResourceKey::location)).forGetter(Properties::extraDrops),
+                Identifier.CODEC.optionalFieldOf("extra_drops").xmap(rl -> rl.map(arl -> ResourceKey.create(Registries.LOOT_TABLE, arl)), arl -> arl.map(ResourceKey::identifier)).forGetter(Properties::extraDrops),
                 SoundEffect.CODEC.codec().optionalFieldOf("sound_effect").forGetter(Properties::soundEffect),
                 Codec.BOOL.optionalFieldOf("notify_sculk", true).forGetter(Properties::notifySculk)
         ).apply(instance, Properties::new));
@@ -134,7 +134,7 @@ public class BasicPotInteraction extends PotInteraction implements CacheableReci
                 final Optional<Ingredient> seedTest = Helpers.OPTIONAL_INGREDIENT_STREAM.decode(buf);
                 final Optional<ItemStack> newSoil = Helpers.OPTIONAL_ITEMSTACK_STREAM.decode(buf);
                 final Optional<ItemStack> newSeed = Helpers.OPTIONAL_ITEMSTACK_STREAM.decode(buf);
-                final Optional<ResourceKey<LootTable>> extraDrops = buf.readOptional(ResourceLocation.STREAM_CODEC).map(rl -> ResourceKey.create(Registries.LOOT_TABLE, rl));
+                final Optional<ResourceKey<LootTable>> extraDrops = buf.readOptional(Identifier.STREAM_CODEC).map(rl -> ResourceKey.create(Registries.LOOT_TABLE, rl));
                 final Optional<SoundEffect> soundEffect = SoundEffect.OPTIONAL_STREAM.decode(buf);
                 final boolean notifySculk = buf.readBoolean();
                 return new Properties(ingredient, damageHeld, consumeHeld, soilTest, seedTest, newSoil, newSeed, extraDrops, soundEffect, notifySculk);
@@ -149,7 +149,7 @@ public class BasicPotInteraction extends PotInteraction implements CacheableReci
                 Helpers.OPTIONAL_INGREDIENT_STREAM.encode(buf, properties.seedTest);
                 Helpers.OPTIONAL_ITEMSTACK_STREAM.encode(buf, properties.newSoil);
                 Helpers.OPTIONAL_ITEMSTACK_STREAM.encode(buf, properties.newSeed);
-                buf.writeOptional(properties.extraDrops, (b, v) -> b.writeResourceLocation(v.location()));
+                buf.writeOptional(properties.extraDrops, (b, v) -> b.writeIdentifier(v.identifier()));
                 SoundEffect.OPTIONAL_STREAM.encode(buf, properties.soundEffect);
                 buf.writeBoolean(properties.notifySculk);
             }

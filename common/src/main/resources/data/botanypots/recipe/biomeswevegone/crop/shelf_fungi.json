@@ -18,14 +18,10 @@
         "fabric:type": "bookshelf:block_tag",
         "tag": "minecraft:mushroom_grow_block"
       },
-      {
-        "tag": "botanypots:soil/mushroom"
-      }
+      "#botanypots:soil/mushroom"
     ]
   },
-  "input": {
-    "item": "biomeswevegone:shelf_fungi"
-  },
+  "input": "biomeswevegone:shelf_fungi",
   "render_options": {
     "rotation": "X_90"
   }

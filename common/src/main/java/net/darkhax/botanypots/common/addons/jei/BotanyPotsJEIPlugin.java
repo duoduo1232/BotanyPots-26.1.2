@@ -16,7 +16,7 @@ import net.darkhax.botanypots.common.impl.BotanyPotsMod;
 import net.darkhax.botanypots.common.impl.data.recipe.crop.BasicCrop;
 import net.darkhax.botanypots.common.impl.data.recipe.interaction.BasicPotInteraction;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
@@ -28,7 +28,7 @@ import java.util.Objects;
 @JeiPlugin
 public class BotanyPotsJEIPlugin implements IModPlugin {
 
-    public static final ResourceLocation PLUGIN_ID = BotanyPotsMod.id("jei_plugin");
+    public static final Identifier PLUGIN_ID = BotanyPotsMod.id("jei_plugin");
     public static final RecipeType<CropInfo> CROP = RecipeType.create(BotanyPotsMod.MOD_ID, "crop", CropInfo.class);
     public static final RecipeType<InteractionInfo> INTERACTION = RecipeType.create(BotanyPotsMod.MOD_ID, "interaction", InteractionInfo.class);
 
@@ -47,7 +47,7 @@ public class BotanyPotsJEIPlugin implements IModPlugin {
             for (RecipeHolder<Crop> crop : Objects.requireNonNull(Crop.RECIPES.apply(level)).values()) {
                 if (crop.value() instanceof BasicCrop basic) {
                     final BasicCrop.Properties properties = basic.getBasicProperties();
-                    basicCrops.add(new CropInfo(crop.id(), properties.input(), properties.soil(), properties.growTime(), properties.drops()));
+                    basicCrops.add(new CropInfo(crop.id().identifier(), properties.input(), properties.soil(), properties.growTime(), properties.drops()));
                 }
             }
             registration.addRecipes(CROP, basicCrops);
@@ -64,7 +64,7 @@ public class BotanyPotsJEIPlugin implements IModPlugin {
 
     @NotNull
     @Override
-    public ResourceLocation getPluginUid() {
+    public Identifier getPluginUid() {
         return PLUGIN_ID;
     }
 }

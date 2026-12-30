@@ -9,9 +9,7 @@
   ],
   "type": "botanypots:block_derived_crop",
   "block": "farmersdelight:red_mushroom_colony",
-  "input": {
-    "item": "farmersdelight:red_mushroom_colony"
-  },
+  "input": "farmersdelight:red_mushroom_colony",
   "soil": {
     "type": "bookshelf:either",
     "fabric:type": "bookshelf:either",
@@ -21,9 +19,7 @@
         "fabric:type": "bookshelf:block_tag",
         "tag": "minecraft:mushroom_grow_block"
       },
-      {
-        "tag": "botanypots:soil/mushroom"
-      }
+      "#botanypots:soil/mushroom"
     ]
   }
 }

@@ -1,9 +1,9 @@
 package net.darkhax.botanypots.common.api.data.display.math;
 
 import com.mojang.serialization.Codec;
-import net.darkhax.bookshelf.common.api.data.codecs.EnumStreamCodec;
 import net.darkhax.bookshelf.common.api.data.codecs.map.MapCodecHelper;
 import net.darkhax.bookshelf.common.api.data.codecs.map.MapCodecs;
+import net.darkhax.botanypots.common.impl.compat.EnumStreamCodec;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 

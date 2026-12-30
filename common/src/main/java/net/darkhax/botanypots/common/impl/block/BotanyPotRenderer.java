@@ -1,7 +1,6 @@
 package net.darkhax.botanypots.common.impl.block;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.darkhax.bookshelf.common.api.util.IRenderHelper;
 import net.darkhax.botanypots.common.api.data.display.math.AxisAlignedRotation;
 import net.darkhax.botanypots.common.api.data.display.render.DisplayRenderer;
 import net.darkhax.botanypots.common.api.data.display.types.Display;
@@ -10,33 +9,34 @@ import net.darkhax.botanypots.common.api.data.recipes.soil.Soil;
 import net.darkhax.botanypots.common.impl.block.entity.BotanyPotBlockEntity;
 import net.darkhax.botanypots.common.impl.data.display.types.BasicOptions;
 import net.darkhax.botanypots.common.impl.data.display.types.SimpleDisplayState;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
-public class BotanyPotRenderer implements BlockEntityRenderer<BotanyPotBlockEntity> {
+public class BotanyPotRenderer implements BlockEntityRenderer<BotanyPotBlockEntity, BotanyPotRenderState> {
 
     private static final Map<Item, Display> DEFAULT_SOIL_DISPLAYS = new HashMap<>();
     private final BlockEntityRendererProvider.Context renderContext;
-    private final IRenderHelper helper;
 
     public BotanyPotRenderer(BlockEntityRendererProvider.Context ctx) {
         this.renderContext = ctx;
-        this.helper = IRenderHelper.GET;
     }
 
     private static AxisAlignedRotation getRotationForFace(Direction facing) {
@@ -49,51 +49,70 @@ public class BotanyPotRenderer implements BlockEntityRenderer<BotanyPotBlockEnti
     }
 
     public static void applyRotation(AxisAlignedRotation rotation, PoseStack pose) {
-        // Applies the rotation to the render.
         pose.mulPose(rotation.rotation);
-        // Realigns the render with the original axis-aligned position.
         pose.translate(rotation.offset.x(), rotation.offset.y(), rotation.offset.z());
     }
 
-    private static boolean canRenderSoil(ItemStack stack, @Nullable RecipeHolder<Soil> soil) {
-        return !stack.isEmpty() && (soil != null || stack.getItem() instanceof BlockItem);
+    @Override
+    public @NotNull BotanyPotRenderState createRenderState() {
+        return new BotanyPotRenderState();
     }
 
     @Override
-    public void render(BotanyPotBlockEntity pot, float tickDelta, @NotNull PoseStack pose, @NotNull MultiBufferSource bufferSource, int light, int overlay) {
+    public void extractRenderState(BotanyPotBlockEntity pot, BotanyPotRenderState state, float partialTicks, @NotNull Vec3 cameraPosition, ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(pot, state, partialTicks, cameraPosition, breakProgress);
         final Level level = pot.getLevel();
+        state.level = level;
+        state.pot = pot;
+        state.pos = pot.getBlockPos();
+        state.partialTicks = partialTicks;
+        state.cropDisplays = List.of();
+        state.soilDisplay = null;
         if (level == null) {
             return;
         }
-        final BlockPos pos = pot.getBlockPos();
         final int maxGrowth = pot.getRequiredGrowthTicks();
         final float progress = maxGrowth > 0 ? Math.clamp(Math.clamp(pot.growthTime.getTicks(), 0, maxGrowth) / maxGrowth, 0f, 1f) : 0f;
-        final AxisAlignedRotation baseRotation = getRotationForFace(pot.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING));
+        state.progress = progress;
+        state.cropScale = 0.40f + Math.clamp(0.60f * progress, 0f, 0.60f);
+        state.baseRotation = getRotationForFace(pot.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING));
+
         final Soil soil = pot.getOrInvalidateSoil();
         final Crop crop = pot.getOrInvalidateCrop();
         final boolean isGrowing = crop != null && crop.isGrowthSustained(pot.getRecipeContext(), level);
         final ItemStack soilItem = pot.getSoilItem();
 
-        final float cropScale = 0.40f + Math.clamp(0.60f * progress, 0f, 0.60f);
-        float lastOffset = 0.3984375f;
-
         if (isGrowing) {
-            for (Display state : crop.getDisplayState(pot.getRecipeContext(), pot.getLevel())) {
-                lastOffset = DisplayRenderer.renderState(this.renderContext, state, pose, level, pos, tickDelta, bufferSource, light, overlay, pot, progress, cropScale, lastOffset);
-            }
+            state.cropDisplays = crop.getDisplayState(pot.getRecipeContext(), level);
         }
 
-        if (!soilItem.isEmpty() && Minecraft.getInstance().getBlockEntityRenderDispatcher().camera.getPosition().y >= pos.getY()) {
+        if (!soilItem.isEmpty() && cameraPosition.y >= state.pos.getY()) {
             if (soil != null || (crop != null && soilItem.getItem() instanceof BlockItem && isGrowing)) {
-                pose.pushPose();
-                applyRotation(baseRotation, pose);
-                pose.scale(1, 0.6375f, 1f);
-                final Display soilRender = soil != null ? soil.getDisplay(pot.getRecipeContext(), level) : soilItem.getItem() instanceof BlockItem blockItem ? DEFAULT_SOIL_DISPLAYS.computeIfAbsent(blockItem, i -> new SimpleDisplayState(blockItem.getBlock().defaultBlockState(), BasicOptions.ofDefault())) : null;
-                if (soilRender != null) {
-                    DisplayRenderer.renderState(this.renderContext, soilRender, pose, level, pos, tickDelta, bufferSource, light, overlay, pot, progress, 1f, 0f);
-                }
-                pose.popPose();
+                state.soilDisplay = soil != null
+                        ? soil.getDisplay(pot.getRecipeContext(), level)
+                        : soilItem.getItem() instanceof BlockItem blockItem
+                        ? DEFAULT_SOIL_DISPLAYS.computeIfAbsent(blockItem, i -> new SimpleDisplayState(blockItem.getBlock().defaultBlockState(), BasicOptions.ofDefault()))
+                        : null;
             }
+        }
+    }
+
+    @Override
+    public void submit(@NotNull BotanyPotRenderState state, @NotNull PoseStack pose, @NotNull SubmitNodeCollector collector, @NotNull CameraRenderState camera) {
+        if (state.level == null || state.pot == null) {
+            return;
+        }
+        final BlockPos pos = state.pos;
+        float lastOffset = 0.3984375f;
+        for (Display display : state.cropDisplays) {
+            lastOffset = DisplayRenderer.renderState(this.renderContext, display, pose, state.level, pos, state.partialTicks, collector, camera, state.lightCoords, OverlayTexture.NO_OVERLAY, state.pot, state.progress, state.cropScale, lastOffset);
+        }
+        if (state.soilDisplay != null) {
+            pose.pushPose();
+            applyRotation(state.baseRotation, pose);
+            pose.scale(1f, 0.6375f, 1f);
+            DisplayRenderer.renderState(this.renderContext, state.soilDisplay, pose, state.level, pos, state.partialTicks, collector, camera, state.lightCoords, OverlayTexture.NO_OVERLAY, state.pot, state.progress, 1f, 0f);
+            pose.popPose();
         }
     }
 

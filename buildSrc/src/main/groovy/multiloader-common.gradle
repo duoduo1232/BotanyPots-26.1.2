@@ -111,8 +111,8 @@ processResources {
             'mod_item_icon'                : mod_item_icon,
             'neoforge_version'             : neoforge_version,
             'neoforge_loader_version_range': neoforge_loader_version_range,
-            'fabric_version'               : fabric_version,
-            'fabric_loader_version'        : fabric_loader_version,
+            'fabric_version'               : '',
+            'fabric_loader_version'        : '',
             'bookshelf_version'            : bookshelf_version,
             'bookshelf_version_range'      : bookshelf_version_range,
             'prickle_version'              : prickle_version,
@@ -123,8 +123,8 @@ processResources {
             'modrinth_project'             : modrinth_project,
             'modrinth_page'                : modrinth_page,
             'mod_client_only'              : mod_client_only,
-            'patreon_pledges'              : rootProject.ext.patreon.pledgeNames,
-            'patreon_url'                  : rootProject.ext.patreon.campaignUrl
+            'patreon_pledges'              : '',
+            'patreon_url'                  : ''
     ]
 
     boolean clientOnly = project.hasProperty('mod_client_only') && project.findProperty('mod_client_only') == 'true'

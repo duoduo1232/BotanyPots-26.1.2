@@ -7,11 +7,10 @@ issueTrackerURL = "${mod_repo}/issues"
 modId = "${mod_id}"
 version = "${version}"
 displayName = "${mod_name}"
-updateJSONURL = "https://updates.blamejared.com/get?n=${mod_id}&gv=${minecraft_version}&ml=${platform}"
-displayURL = "${curse_page}"
+displayURL = "${mod_repo}"
 logoFile = "logo_${mod_id}.png"
 logoBlur = false
-credits = "This project is made possible with Patreon support from players like you. Thank you! ${patreon_pledges}"
+credits = "Original mod by Darkhax (LGPL-2.1). Unofficial NeoForge 26.1.2 port by duoduo1232."
 authors = "${mod_author}"
 description = "${mod_description}"
 

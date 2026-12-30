@@ -10,9 +10,7 @@
         "fabric:type": "bookshelf:block_tag",
         "tag": "minecraft:nylium"
       },
-      {
-        "tag": "botanypots:soil/nether"
-      }
+      "#botanypots:soil/nether"
     ]
   }
 }

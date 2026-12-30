@@ -18,12 +18,8 @@
         "fabric:type": "bookshelf:block_tag",
         "tag": "minecraft:mushroom_grow_block"
       },
-      {
-        "tag": "botanypots:soil/mushroom"
-      }
+      "#botanypots:soil/mushroom"
     ]
   },
-  "input": {
-    "item": "regions_unexplored:tall_blue_bioshroom"
-  }
+  "input": "regions_unexplored:tall_blue_bioshroom"
 }

@@ -18,12 +18,8 @@
         "fabric:type": "bookshelf:block_tag",
         "tag": "minecraft:mushroom_grow_block"
       },
-      {
-        "tag": "botanypots:soil/mushroom"
-      }
+      "#botanypots:soil/mushroom"
     ]
   },
-  "input": {
-    "item": "pamhc2crops:truffleseeditem"
-  }
+  "input": "pamhc2crops:truffleseeditem"
 }

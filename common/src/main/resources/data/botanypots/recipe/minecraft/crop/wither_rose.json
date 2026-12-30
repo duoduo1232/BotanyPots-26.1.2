@@ -5,12 +5,8 @@
     "type": "bookshelf:either",
     "fabric:type": "bookshelf:either",
     "ingredients": [
-      {
-        "tag": "botanypots:soil/dirt"
-      },
-      {
-        "tag": "botanypots:soil/soul_sand"
-      }
+      "#botanypots:soil/dirt",
+      "#botanypots:soil/soul_sand"
     ]
   }
 }
