@@ -94,7 +94,10 @@ public class BlockDrops extends LootTableDrops {
 
     @Override
     public void fallbackDrops(BotanyPotContext context, Level level, Consumer<ItemStack> drops) {
-        drops.accept(this.fallbackDrop.get());
+        final ItemStack fallback = this.fallbackDrop.get();
+        if (!fallback.isEmpty()) {
+            drops.accept(fallback.copy());
+        }
     }
 
     public ItemStack findFallbackItem() {

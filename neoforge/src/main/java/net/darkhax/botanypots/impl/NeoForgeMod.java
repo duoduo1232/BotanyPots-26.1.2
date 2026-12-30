@@ -36,7 +36,7 @@ public class NeoForgeMod {
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.Item.BLOCK, BotanyPotBlockEntity.TYPE.get(), (be, side) -> {
-            if (side == Direction.DOWN) {
+            if (side == Direction.DOWN || side == null) {
                 return new WorldlyContainerWrapper(be, Direction.DOWN);
             }
             return null;

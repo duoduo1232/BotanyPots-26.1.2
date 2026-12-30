@@ -113,7 +113,7 @@ public class BotanyPotMenu extends AbstractContainerMenu {
             return ItemStack.EMPTY;
         }
 
-        final int firstSlot = isHopper ? 14 : 2;
+        final int firstSlot = isHopper ? AbstractBotanyPotBlockEntity.SLOT_COUNT : 2;
         final int lastSlot = isHopper ? 51 : 38;
         ItemStack unplacedItems = ItemStack.EMPTY;
 
@@ -122,7 +122,7 @@ public class BotanyPotMenu extends AbstractContainerMenu {
             unplacedItems = clickedStack.copy();
 
             // Attempt to move an output to the player inventory.
-            if (isHopper && clickedSlotId > AbstractBotanyPotBlockEntity.TOOL_SLOT && clickedSlotId <= firstSlot) {
+            if (isHopper && clickedSlotId > AbstractBotanyPotBlockEntity.TOOL_SLOT && clickedSlotId < firstSlot) {
                 if (!this.moveItemStackTo(clickedStack, firstSlot, lastSlot, false)) {
                     return ItemStack.EMPTY;
                 }
@@ -137,13 +137,15 @@ public class BotanyPotMenu extends AbstractContainerMenu {
             }
 
             // Move items from player inventory
-            else if (clickedSlotId >= firstSlot && clickedSlotId <= lastSlot) {
+            else if (clickedSlotId >= firstSlot && clickedSlotId < lastSlot) {
                 // Try to insert a tool
-                final Slot toolSlot = this.slots.get(BotanyPotBlockEntity.TOOL_SLOT);
-                if (!toolSlot.hasItem() && clickedStack.is(HARVEST_ITEM)) {
-                    toolSlot.set(clickedStack.split(1));
-                    clickedSlot.set(clickedStack);
-                    return ItemStack.EMPTY;
+                if (isHopper) {
+                    final Slot toolSlot = this.slots.get(BotanyPotBlockEntity.TOOL_SLOT);
+                    if (!toolSlot.hasItem() && clickedStack.is(HARVEST_ITEM)) {
+                        toolSlot.set(clickedStack.split(1));
+                        clickedSlot.set(clickedStack);
+                        return ItemStack.EMPTY;
+                    }
                 }
                 // Try to insert a soil
                 final Slot soilSlot = this.slots.get(BotanyPotBlockEntity.SOIL_SLOT);

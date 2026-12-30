@@ -57,7 +57,7 @@ public class BasicPotInteraction extends PotInteraction implements CacheableReci
                 input.pot().setSoilItem(soilStack.copy());
             });
             this.properties.newSeed.ifPresent(seedStack -> {
-                Services.GAMEPLAY.dropRemainders(level, input.pot().getBlockPos(), input.getSoilItem());
+                Services.GAMEPLAY.dropRemainders(level, input.pot().getBlockPos(), input.getSeedItem());
                 input.pot().setSeed(seedStack.copy());
             });
             final ItemStack usedItem = input.getInteractionItem();
