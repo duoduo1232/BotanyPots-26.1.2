@@ -36,3 +36,91 @@ artifacts {
     commonJava sourceSets.main.java.sourceDirectories.singleFile
     commonResources sourceSets.main.resources.sourceDirectories.singleFile
 }
+
+tasks.register('validateResources') {
+    group = 'verification'
+    description = 'Validates botany_pots tags match BotanyPotsContent and recipes avoid legacy custom ingredient formats.'
+
+    def resourcesDir = file('src/main/resources')
+    def contentJava = file('src/main/java/net/darkhax/botanypots/common/impl/BotanyPotsContent.java')
+    inputs.dir(resourcesDir)
+    inputs.file(contentJava)
+
+    doLast {
+        def slurper = new groovy.json.JsonSlurper()
+
+        // 1. Derive expected 183 pot IDs from BotanyPotsContent.BRICK_TYPES + DyeColor + terracotta
+        def contentText = contentJava.getText('UTF-8')
+        def brickMatcher = (contentText =~ /BRICK_TYPES\s*=\s*\{([^}]+)\}/)
+        if (!brickMatcher.find()) {
+            throw new GradleException("Could not parse BRICK_TYPES from ${contentJava}")
+        }
+        def brickTypes = (brickMatcher.group(1) =~ /"([^"]+)"/).collect { it[1] }
+        def dyeColors = [
+                'white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray',
+                'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black'
+        ]
+        def baseNames = ['terracotta']
+        dyeColors.each { color ->
+            baseNames << "${color}_terracotta"
+            baseNames << "${color}_glazed_terracotta"
+            baseNames << "${color}_concrete"
+        }
+        brickTypes.each { brickType ->
+            baseNames << (brickType == 'brick' ? 'bricks' : "${brickType}_bricks")
+        }
+        def expectedPots = new LinkedHashSet<String>()
+        baseNames.each { name ->
+            expectedPots << "botanypots:${name}_botany_pot".toString()
+            expectedPots << "botanypots:${name}_hopper_botany_pot".toString()
+            expectedPots << "botanypots:${name}_waxed_botany_pot".toString()
+        }
+
+        ['data/botanypots/tags/block/botany_pots.json', 'data/botanypots/tags/item/botany_pots.json'].each { relPath ->
+            def tagFile = new File(resourcesDir, relPath)
+            def parsed = slurper.parse(tagFile)
+            def values = parsed.values as List<String>
+            def uniqueValues = new LinkedHashSet<String>(values)
+            if (uniqueValues.size() != values.size()) {
+                throw new GradleException("Duplicate entries detected in ${relPath}")
+            }
+            def missing = expectedPots - uniqueValues
+            def extra = uniqueValues - expectedPots
+            if (!missing.isEmpty() || !extra.isEmpty()) {
+                throw new GradleException("Mismatch in ${relPath}: missing=${missing}, extra=${extra}")
+            }
+        }
+
+        // 2. Ensure no recipes use legacy fabric:type, bookshelf:either, or bookshelf:block_tag
+        def forbiddenTokens = ['fabric:type', 'bookshelf:either', 'bookshelf:block_tag']
+        def recipeDir = new File(resourcesDir, 'data/botanypots/recipe')
+        fileTree(recipeDir).matching { include '**/*.json' }.each { File f ->
+            def text = f.getText('UTF-8')
+            slurper.parseText(text)
+            forbiddenTokens.each { token ->
+                if (text.contains(token)) {
+                    throw new GradleException("Forbidden legacy ingredient token '${token}' found in ${f}")
+                }
+            }
+        }
+
+        // 3. Validate pack.mcmeta does not use legacy pack_format
+        def packMeta = slurper.parse(new File(resourcesDir, 'pack.mcmeta'))
+        if (packMeta.pack.containsKey('pack_format')) {
+            throw new GradleException('pack.mcmeta must not use legacy pack_format; use min_format/max_format instead.')
+        }
+        if (!packMeta.pack.containsKey('min_format') || !packMeta.pack.containsKey('max_format')) {
+            throw new GradleException('pack.mcmeta must declare both min_format and max_format.')
+        }
+
+        // 4. Validate common mixins config does not declare refmap
+        def mixinsCfg = slurper.parse(new File(resourcesDir, 'botanypots.mixins.json'))
+        if (mixinsCfg.containsKey('refmap')) {
+            throw new GradleException('botanypots.mixins.json must not declare refmap.')
+        }
+    }
+}
+
+tasks.named('check').configure {
+    dependsOn(tasks.named('validateResources'))
+}

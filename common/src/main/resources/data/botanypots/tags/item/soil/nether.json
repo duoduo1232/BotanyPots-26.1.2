@@ -4,6 +4,8 @@
     "minecraft:soul_soil",
     "minecraft:dirt",
     "minecraft:farmland",
-    "minecraft:netherrack"
+    "minecraft:netherrack",
+    "minecraft:crimson_nylium",
+    "minecraft:warped_nylium"
   ]
 }

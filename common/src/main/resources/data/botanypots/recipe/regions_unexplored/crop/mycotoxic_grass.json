@@ -9,17 +9,6 @@
   ],
   "type": "botanypots:block_derived_crop",
   "block": "regions_unexplored:mycotoxic_grass",
-  "soil": {
-    "type": "bookshelf:either",
-    "fabric:type": "bookshelf:either",
-    "ingredients": [
-      {
-        "type": "bookshelf:block_tag",
-        "fabric:type": "bookshelf:block_tag",
-        "tag": "minecraft:mushroom_grow_block"
-      },
-      "#botanypots:soil/mushroom"
-    ]
-  },
+  "soil": "#botanypots:soil/mushroom",
   "input": "regions_unexplored:mycotoxic_grass"
 }

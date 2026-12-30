@@ -1,12 +1,5 @@
 {
   "type": "botanypots:block_derived_crop",
   "block": "minecraft:wither_rose",
-  "soil": {
-    "type": "bookshelf:either",
-    "fabric:type": "bookshelf:either",
-    "ingredients": [
-      "#botanypots:soil/dirt",
-      "#botanypots:soil/soul_sand"
-    ]
-  }
+  "soil": "#botanypots:soil/wither_rose"
 }
