@@ -1,6 +1,7 @@
 package net.darkhax.botanypots.common.impl.block;
 
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.darkhax.bookshelf.common.api.block.IBlockHooks;
 import net.darkhax.botanypots.common.api.context.BlockEntityContext;
 import net.darkhax.botanypots.common.api.context.BotanyPotContext;
@@ -47,6 +48,10 @@ import java.util.function.ToIntFunction;
 
 public class BotanyPotBlock extends BaseEntityBlock implements SimpleWaterloggedBlock, IBlockHooks {
 
+    public static final MapCodec<BotanyPotBlock> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            propertiesCodec(),
+            PotType.CODEC.fieldOf("pot_type").forGetter(block -> block.type)
+    ).apply(instance, BotanyPotBlock::new));
     public static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 8, 14);
     public static final ToIntFunction<BlockState> LIGHT_LEVEL = state -> state.getValue(BlockStateProperties.LEVEL);
 
@@ -161,7 +166,7 @@ public class BotanyPotBlock extends BaseEntityBlock implements SimpleWaterlogged
     @NotNull
     @Override
     protected MapCodec<? extends BaseEntityBlock> codec() {
-        throw new RuntimeException("Codecs for this block have not been implemented yet. Sorry :(");
+        return CODEC;
     }
 
     @Override
