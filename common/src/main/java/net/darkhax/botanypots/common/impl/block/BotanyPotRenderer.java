@@ -3,6 +3,7 @@ package net.darkhax.botanypots.common.impl.block;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.darkhax.botanypots.common.api.data.display.math.AxisAlignedRotation;
 import net.darkhax.botanypots.common.api.data.display.render.DisplayRenderer;
+import net.darkhax.botanypots.common.api.data.display.render.ExtractedDisplay;
 import net.darkhax.botanypots.common.api.data.display.types.Display;
 import net.darkhax.botanypots.common.api.data.recipes.crop.Crop;
 import net.darkhax.botanypots.common.api.data.recipes.soil.Soil;
@@ -26,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -62,15 +64,15 @@ public class BotanyPotRenderer implements BlockEntityRenderer<BotanyPotBlockEnti
     public void extractRenderState(BotanyPotBlockEntity pot, BotanyPotRenderState state, float partialTicks, @NotNull Vec3 cameraPosition, ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
         BlockEntityRenderer.super.extractRenderState(pot, state, partialTicks, cameraPosition, breakProgress);
         final Level level = pot.getLevel();
-        state.level = level;
-        state.pot = pot;
-        state.pos = pot.getBlockPos();
-        state.partialTicks = partialTicks;
+        state.progress = 0f;
+        state.cropScale = 0.40f;
+        state.baseRotation = AxisAlignedRotation.Y_0;
         state.cropDisplays = List.of();
         state.soilDisplay = null;
         if (level == null) {
             return;
         }
+        final BlockPos pos = pot.getBlockPos();
         final int maxGrowth = pot.getRequiredGrowthTicks();
         final float progress = maxGrowth > 0 ? Math.clamp(Math.clamp(pot.growthTime.getTicks(), 0, maxGrowth) / maxGrowth, 0f, 1f) : 0f;
         state.progress = progress;
@@ -83,35 +85,43 @@ public class BotanyPotRenderer implements BlockEntityRenderer<BotanyPotBlockEnti
         final ItemStack soilItem = pot.getSoilItem();
 
         if (isGrowing) {
-            state.cropDisplays = crop.getDisplayState(pot.getRecipeContext(), level);
+            final List<Display> rawCropDisplays = crop.getDisplayState(pot.getRecipeContext(), level);
+            if (!rawCropDisplays.isEmpty()) {
+                final List<ExtractedDisplay<?>> extractedCrops = new ArrayList<>(rawCropDisplays.size());
+                float lastOffset = 0.3984375f;
+                for (Display display : rawCropDisplays) {
+                    final ExtractedDisplay<?> extracted = DisplayRenderer.extractState(this.renderContext, display, level, pos, partialTicks, state.lightCoords, OverlayTexture.NO_OVERLAY, pot, state.progress, state.cropScale, lastOffset);
+                    extractedCrops.add(extracted);
+                    lastOffset = extracted.nextHeightOffset();
+                }
+                state.cropDisplays = List.copyOf(extractedCrops);
+            }
         }
 
-        if (!soilItem.isEmpty() && cameraPosition.y >= state.pos.getY()) {
+        if (!soilItem.isEmpty() && cameraPosition.y >= pos.getY()) {
             if (soil != null || (crop != null && soilItem.getItem() instanceof BlockItem && isGrowing)) {
-                state.soilDisplay = soil != null
+                final Display rawSoilDisplay = soil != null
                         ? soil.getDisplay(pot.getRecipeContext(), level)
                         : soilItem.getItem() instanceof BlockItem blockItem
                         ? DEFAULT_SOIL_DISPLAYS.computeIfAbsent(blockItem, i -> new SimpleDisplayState(blockItem.getBlock().defaultBlockState(), BasicOptions.ofDefault()))
                         : null;
+                if (rawSoilDisplay != null) {
+                    state.soilDisplay = DisplayRenderer.extractState(this.renderContext, rawSoilDisplay, level, pos, partialTicks, state.lightCoords, OverlayTexture.NO_OVERLAY, pot, state.progress, 1f, 0f);
+                }
             }
         }
     }
 
     @Override
     public void submit(@NotNull BotanyPotRenderState state, @NotNull PoseStack pose, @NotNull SubmitNodeCollector collector, @NotNull CameraRenderState camera) {
-        if (state.level == null || state.pot == null) {
-            return;
-        }
-        final BlockPos pos = state.pos;
-        float lastOffset = 0.3984375f;
-        for (Display display : state.cropDisplays) {
-            lastOffset = DisplayRenderer.renderState(this.renderContext, display, pose, state.level, pos, state.partialTicks, collector, camera, state.lightCoords, OverlayTexture.NO_OVERLAY, state.pot, state.progress, state.cropScale, lastOffset);
+        for (ExtractedDisplay<?> display : state.cropDisplays) {
+            DisplayRenderer.submitState(this.renderContext, display, pose, collector, camera, state.lightCoords, OverlayTexture.NO_OVERLAY);
         }
         if (state.soilDisplay != null) {
             pose.pushPose();
             applyRotation(state.baseRotation, pose);
             pose.scale(1f, 0.6375f, 1f);
-            DisplayRenderer.renderState(this.renderContext, state.soilDisplay, pose, state.level, pos, state.partialTicks, collector, camera, state.lightCoords, OverlayTexture.NO_OVERLAY, state.pot, state.progress, 1f, 0f);
+            DisplayRenderer.submitState(this.renderContext, state.soilDisplay, pose, collector, camera, state.lightCoords, OverlayTexture.NO_OVERLAY);
             pose.popPose();
         }
     }

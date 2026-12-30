@@ -11,12 +11,19 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 
-public final class TexturedCubeStateRenderer extends AbstractDisplayRenderer<TexturedCubeDisplayState, RenderOptions> {
+import java.util.Set;
+
+public final class TexturedCubeStateRenderer extends AbstractDisplayRenderer<TexturedCubeDisplayState, RenderOptions, TexturedCubeStateRenderer.TexturedCubeRenderData> {
 
     public static final TexturedCubeStateRenderer RENDERER = new TexturedCubeStateRenderer();
+
+    public record TexturedCubeRenderData(TextureAtlasSprite sprite, int[] color, Set<Direction> faces) {
+    }
 
     @Override
     public RenderOptions getRenderOptions(TexturedCubeDisplayState display) {
@@ -24,9 +31,21 @@ public final class TexturedCubeStateRenderer extends AbstractDisplayRenderer<Tex
     }
 
     @Override
-    public void render(BlockEntityRendererProvider.Context context, TexturedCubeDisplayState display, RenderOptions renderOptions, PoseStack pose, Level level, BlockPos pos, float tickDelta, SubmitNodeCollector collector, CameraRenderState camera, int light, int overlay, BotanyPotBlockEntity pot, float progress, float growthScale, float heightOffset) {
-        final int[] color = display.renderOptions().getColor().orElse(TintColor.WHITE).asArray();
-        collector.submitCustomGeometry(pose, RenderTypes.translucentMovingBlock(), (entry, consumer) ->
-                IRenderHelper.GET.renderBox(consumer, entry.pose(), IRenderHelper.GET.blockSprite(display.getTexture()), light, overlay, 0f, 0f, 0f, 1f, 1f, 1f, color));
+    public TexturedCubeRenderData extractContent(BlockEntityRendererProvider.Context context, TexturedCubeDisplayState display, RenderOptions renderOptions, Level level, BlockPos pos, float tickDelta, int light, int overlay, BotanyPotBlockEntity pot, float progress, float growthScale, float heightOffset) {
+        final TextureAtlasSprite sprite = IRenderHelper.GET.blockSprite(display.getTexture());
+        final int[] color = renderOptions.getColor().orElse(TintColor.WHITE).asArray().clone();
+        final Set<Direction> faces = Set.copyOf(renderOptions.getFaces());
+        return new TexturedCubeRenderData(sprite, color, faces);
+    }
+
+    @Override
+    public void submitContent(BlockEntityRendererProvider.Context context, TexturedCubeRenderData content, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera, int light, int overlay) {
+        if (!content.faces().isEmpty()) {
+            collector.submitCustomGeometry(pose, RenderTypes.translucentMovingBlock(), (entry, consumer) -> {
+                for (Direction face : content.faces()) {
+                    IRenderHelper.GET.renderFace(consumer, entry.pose(), content.sprite(), face, light, overlay, 0f, 1f, 0f, 1f, 0f, 1f, content.color());
+                }
+            });
+        }
     }
 }
